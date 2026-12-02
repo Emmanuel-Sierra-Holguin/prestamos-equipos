@@ -7,6 +7,14 @@ use Illuminate\Database\Eloquent\Model;
 
 class Prestamo extends Model
 {
-    /** @use HasFactory<\Database\Factories\PrestamoFactory> */
     use HasFactory;
+
+    protected $table = 'prestamos';
+
+    protected $fillable = [
+        'codigo_equipo',
+        'equipo_o_sala',
+        'solicitante',
+        'ficha_o_area',
+    ];
 }
