@@ -2,56 +2,68 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreUpdatePrestamoRequest;
 use App\Models\Prestamo;
 use Illuminate\Http\Request;
 
 class PrestamoController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $prestamos = Prestamo::latest()->paginate(10);
+        $q = trim((string) $request->query('q', ''));
 
-        return view('prestamos.index', compact('prestamos'));
+        $prestamos = Prestamo::query()
+            ->when($q !== '', function ($query) use ($q) {
+                $query->where(function ($subquery) use ($q) {
+                    $subquery
+                        ->where('codigo_equipo', 'like', "%{$q}%")
+                        ->orWhere('equipo_o_sala', 'like', "%{$q}%")
+                        ->orWhere('solicitante', 'like', "%{$q}%");
+                });
+            })
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('prestamos.index', compact('prestamos', 'q'));
     }
 
     public function create()
     {
-        return view('prestamos.create');
+        $prestamo = new Prestamo();
+
+        return view('prestamos.create', compact('prestamo'));
     }
 
-    public function store(Request $request)
+    public function store(StoreUpdatePrestamoRequest $request)
     {
-        $data = $request->validate([
-            'codigo_equipo' => ['required', 'string', 'max:40', 'unique:prestamos,codigo_equipo'],
-            'equipo_o_sala' => ['required', 'string', 'max:120'],
-            'solicitante' => ['required', 'string', 'max:120'],
-            'ficha_o_area' => ['nullable', 'string', 'max:40'],
-        ]);
-
-        Prestamo::create($data);
+        Prestamo::create($request->validated());
 
         return redirect()
             ->route('prestamos.index')
-            ->with('ok', 'Préstamo registrado correctamente.');
-    }
-
-    public function show(Prestamo $prestamo)
-    {
-        abort(404);
+            ->with('ok', 'Préstamo creado correctamente.');
     }
 
     public function edit(Prestamo $prestamo)
     {
-        abort(404);
+        return view('prestamos.edit', compact('prestamo'));
     }
 
-    public function update(Request $request, Prestamo $prestamo)
+    public function update(StoreUpdatePrestamoRequest $request, Prestamo $prestamo)
     {
-        abort(404);
+        $prestamo->update($request->validated());
+
+        return redirect()
+            ->route('prestamos.index')
+            ->with('ok', 'Préstamo actualizado correctamente.');
     }
 
     public function destroy(Prestamo $prestamo)
     {
-        abort(404);
+        $prestamo->delete();
+
+        return redirect()
+            ->route('prestamos.index')
+            ->with('ok', 'Préstamo eliminado correctamente.');
     }
 }
